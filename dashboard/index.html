@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Silambam Motion Sensor · Live Dashboard</title>
+  <meta name="description" content="Live Silambam martial art motion analysis dashboard. Visualise swing speed, scores, technique classification and session statistics from Arduino Nano MPU-6050 sensor." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ── SPLASH / CONNECT SCREEN ───────────────────────── -->
+  <div id="splash-screen" class="screen active">
+    <div class="splash-bg"></div>
+    <div class="splash-content">
+      <div class="splash-logo">
+        <div class="logo-ring outer"></div>
+        <div class="logo-ring mid"></div>
+        <div class="logo-ring inner"></div>
+        <div class="logo-icon">⚔</div>
+      </div>
+      <h1 class="splash-title">SILAMBAM</h1>
+      <p class="splash-subtitle">MOTION SENSOR</p>
+      <p class="splash-tagline">Ancient Art · Precision Data</p>
+
+      <div class="connect-card">
+        <div class="connect-status" id="connect-status">
+          <div class="status-dot idle"></div>
+          <span>Disconnected</span>
+        </div>
+
+        <div class="connect-info">
+          <p>Connect via Web Bluetooth or simulate demo mode</p>
+        </div>
+
+        <button class="btn-primary" id="btn-bt-connect">
+          <span class="btn-icon">⬡</span> Connect Bluetooth
+        </button>
+        <button class="btn-secondary" id="btn-demo">
+          <span class="btn-icon">▶</span> Demo Mode
+        </button>
+      </div>
+
+      <div class="splash-footer">
+        <span class="badge">Arduino Nano</span>
+        <span class="badge">MPU-6050</span>
+        <span class="badge">HC-06 BT</span>
+        <span class="badge">200 Hz</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAIN DASHBOARD ────────────────────────────────── -->
+  <div id="dashboard-screen" class="screen">
+
+    <!-- Top Status Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="connection-pill" id="conn-pill">
+          <div class="status-dot connected"></div>
+          <span id="conn-label">LIVE</span>
+        </div>
+      </div>
+      <div class="top-bar-title">SILAMBAM<span class="title-dot">·</span>SENSOR</div>
+      <div class="top-bar-right">
+        <button class="icon-btn" id="btn-disconnect" title="Disconnect">⏏</button>
+      </div>
+    </header>
+
+    <!-- ── SWING DETECTOR PANEL ──────────────────────── -->
+    <section class="panel swing-panel" id="swing-panel">
+      <div class="swing-radar">
+        <svg viewBox="0 0 200 200" class="radar-svg" id="radar-svg">
+          <circle cx="100" cy="100" r="90" class="radar-ring" />
+          <circle cx="100" cy="100" r="60" class="radar-ring" />
+          <circle cx="100" cy="100" r="30" class="radar-ring" />
+          <line x1="100" y1="10" x2="100" y2="190" class="radar-cross" />
+          <line x1="10" y1="100" x2="190" y2="100" class="radar-cross" />
+          <circle cx="100" cy="100" r="8" class="radar-center" id="radar-center" />
+          <line x1="100" y1="100" x2="100" y2="15" class="radar-needle" id="radar-needle"
+                transform-origin="100 100" />
+        </svg>
+        <div class="radar-label">GYRO</div>
+      </div>
+
+      <div class="swing-info">
+        <div class="swing-speed-wrap">
+          <div class="swing-speed-value" id="speed-value">0</div>
+          <div class="swing-speed-unit">°/s</div>
+        </div>
+        <div class="tech-badge" id="tech-badge">IDLE</div>
+        <div class="swing-alert" id="swing-alert"></div>
+      </div>
+    </section>
+
+    <!-- ── SCORE PANEL ───────────────────────────────── -->
+    <section class="panel score-panel">
+      <div class="score-ring-wrap">
+        <svg viewBox="0 0 120 120" class="score-ring-svg">
+          <circle cx="60" cy="60" r="50" class="score-track" />
+          <circle cx="60" cy="60" r="50" class="score-progress" id="score-arc"
+                  stroke-dasharray="314" stroke-dashoffset="314" />
+        </svg>
+        <div class="score-center">
+          <div class="score-value" id="score-value">--</div>
+          <div class="score-label">SCORE</div>
+        </div>
+      </div>
+
+      <div class="score-meta">
+        <div class="stat-item">
+          <div class="stat-val" id="stat-swings">0</div>
+          <div class="stat-lbl">SWINGS</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val" id="stat-avg">--</div>
+          <div class="stat-lbl">AVG SCORE</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-val slow" id="stat-slow">0</div>
+          <div class="stat-lbl">SLOW</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── GYRO WAVEFORM ─────────────────────────────── -->
+    <section class="panel waveform-panel">
+      <div class="panel-header">
+        <span class="panel-title">3-AXIS GYROSCOPE</span>
+        <div class="axis-legend">
+          <span class="legend-x">X</span>
+          <span class="legend-y">Y</span>
+          <span class="legend-z">Z</span>
+        </div>
+      </div>
+      <canvas id="gyro-canvas" class="gyro-canvas" width="360" height="110"></canvas>
+    </section>
+
+    <!-- ── ACCELEROMETER ─────────────────────────────── -->
+    <section class="panel accel-panel">
+      <div class="panel-header">
+        <span class="panel-title">ACCELEROMETER</span>
+        <div class="axis-legend">
+          <span class="legend-x">X</span>
+          <span class="legend-y">Y</span>
+          <span class="legend-z">Z</span>
+        </div>
+      </div>
+      <canvas id="accel-canvas" class="gyro-canvas" width="360" height="90"></canvas>
+    </section>
+
+    <!-- ── SWING HISTORY ─────────────────────────────── -->
+    <section class="panel history-panel">
+      <div class="panel-header">
+        <span class="panel-title">SWING HISTORY</span>
+        <button class="icon-btn small" id="btn-export">↓ CSV</button>
+      </div>
+      <div class="history-list" id="history-list">
+        <div class="history-empty">No swings recorded yet</div>
+      </div>
+    </section>
+
+    <!-- ── SESSION CONTROLS ──────────────────────────── -->
+    <div class="session-controls">
+      <button class="ctrl-btn danger" id="btn-reset">⟳ Reset Session</button>
+      <button class="ctrl-btn" id="btn-calibrate">⊕ Calibrate</button>
+    </div>
+
+    <div style="height: 24px;"></div>
+  </div>
+
+  <!-- ── SLOW SWING TOAST ───────────────────────────── -->
+  <div class="toast" id="slow-toast">
+    <span class="toast-icon">⚠</span>
+    <div>
+      <div class="toast-title">SLOW SWING DETECTED</div>
+      <div class="toast-sub">Speed &lt;15% below reference</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
